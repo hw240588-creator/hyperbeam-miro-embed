@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Miro Board – Hyperbeam Embed</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -94,6 +94,51 @@
     #loading-overlay.hidden { opacity: 0; pointer-events: none; }
     .spinner { width: 40px; height: 40px; border: 3px solid #333; border-top-color: #6366f1; border-radius: 50%; animation: spin 1s linear infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== MOBILE OPTIMIZATIONS ===== */
+    @media (max-width: 768px) {
+      html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+      /* PIN Screen */
+      .pin-box { padding: 24px 20px; border-radius: 12px; width: 100%; max-width: 100%; margin: 16px; }
+      .pin-box h1 { font-size: 20px; margin-bottom: 6px; }
+      .pin-box p { font-size: 13px; margin-bottom: 20px; }
+      .pin-inputs { gap: 10px; margin-bottom: 16px; }
+      .pin-inputs input {
+        width: 52px; height: 52px; font-size: 20px; border-width: 2px;
+      }
+
+      /* Config Screen */
+      .config-box { padding: 24px 20px; border-radius: 12px; width: 100%; max-width: 100%; margin: 16px; }
+      .config-box h2 { font-size: 17px; margin-bottom: 6px; }
+      .config-box .hint { font-size: 12px; margin-bottom: 16px; }
+      .config-box label { font-size: 12px; margin-bottom: 6px; }
+      .config-box input { padding: 12px; font-size: 13px; margin-bottom: 12px; }
+      .config-actions { flex-direction: column; gap: 8px; }
+      .config-actions .btn { width: 100%; padding: 14px; font-size: 14px; }
+
+      /* Embed Screen */
+      #toolbar { padding: 8px 12px; gap: 6px; flex-wrap: wrap; }
+      #toolbar button {
+        padding: 8px 10px; font-size: 11px; border-radius: 6px;
+        min-width: 70px; white-space: nowrap;
+      }
+      #toolbar .spacer { flex: none; width: 4px; }
+      #status { font-size: 11px; gap: 4px; }
+      #status-dot { width: 7px; height: 7px; }
+
+      /* Prevent zoom on double-tap for buttons */
+      button, input { touch-action: manipulation; }
+
+      /* Fullscreen feel: hide toolbar when not needed (optional) */
+      #container { min-height: unset; }
+    }
+
+    /* iPad / small desktop */
+    @media (min-width: 769px) and (max-width: 1024px) {
+      .pin-box { max-width: 420px; }
+      .config-box { max-width: 560px; }
+    }
   </style>
 </head>
 <body>
