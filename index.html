@@ -209,6 +209,7 @@
     // Default Worker (Demo-API, limitiert)
     const DEFAULT_WORKER_URL = 'https://demo-api.tutturu.workers.dev';
     const DEFAULT_ROOM = 'miro-board';
+    const STORAGE_KEY_SESSION = 'hyperbeam_session_id';
 
     // ===== DOM =====
     const pinScreen = document.getElementById('pin-screen');
@@ -307,15 +308,28 @@
         return;
       }
       saveConfig({ workerUrl, room });
+
+      // Bestehende Session-ID aus localStorage holen (falls vorhanden)
+      const savedSessionId = localStorage.getItem(STORAGE_KEY_SESSION);
+      const workerUrlWithSession = savedSessionId
+        ? `${workerUrl}/${encodeURIComponent(room)}?session_id=${encodeURIComponent(savedSessionId)}`
+        : `${workerUrl}/${encodeURIComponent(room)}`;
+
       showLoading(true);
       setStatus('Hole Embed-URL…', 'connecting');
       try {
-        const resp = await fetch(`${workerUrl}/${encodeURIComponent(room)}`);
+        const resp = await fetch(workerUrlWithSession);
         if (!resp.ok) throw new Error(`Worker Fehler: ${resp.status}`);
         const data = await resp.json();
         if (!data.url) throw new Error('Keine embed_url in Worker-Response');
         showLoading(false);
         showScreen(embedScreen);
+
+        // Session-ID speichern (für alle Folgeaufrufe auf anderen Geräten)
+        if (data.session_id) {
+          localStorage.setItem(STORAGE_KEY_SESSION, data.session_id);
+        }
+
         initHyperbeam(data.url);
       } catch (err) {
         console.error(err);
@@ -404,12 +418,22 @@
       const cfg = getConfig();
       showLoading(true);
       setStatus('Hole Embed-URL…', 'connecting');
+      const savedSessionId = localStorage.getItem(STORAGE_KEY_SESSION);
+      const workerUrlWithSession = savedSessionId
+        ? `${cfg.workerUrl}/${encodeURIComponent(cfg.room)}?session_id=${encodeURIComponent(savedSessionId)}`
+        : `${cfg.workerUrl}/${encodeURIComponent(cfg.room)}`;
+
       try {
-        const resp = await fetch(`${cfg.workerUrl}/${encodeURIComponent(cfg.room)}`);
+        const resp = await fetch(workerUrlWithSession);
         if (resp.ok) {
           const data = await resp.json();
           if (data.url) {
             showLoading(false);
+
+            if (data.session_id) {
+              localStorage.setItem(STORAGE_KEY_SESSION, data.session_id);
+            }
+
             initHyperbeam(data.url);
           } else { throw new Error('Keine URL'); }
         } else { throw new Error(`Worker: ${resp.status}`); }
