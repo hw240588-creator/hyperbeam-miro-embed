@@ -3,196 +3,434 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0a0a0a">
   <title>Miro Board – Hyperbeam Embed</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    html, body { height: 100%; font-family: system-ui, -apple-system, sans-serif; background: #0a0a0a; color: #e8e8e8; }
+    :root {
+      --app-height: 100dvh;
+      --bg: #0a0a0a;
+      --panel: rgba(20, 20, 30, 0.96);
+      --border: #2f2f3c;
+      --text: #e8e8e8;
+      --muted: #9ca3af;
+      --accent: #6366f1;
+      --accent-dark: #4f46e5;
+      --danger: #f87171;
+      --success: #22c55e;
+      --warn: #f59e0b;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+    }
 
-    /* PIN Screen */
-    #pin-screen {
-      display: flex; align-items: center; justify-content: center;
-      height: 100vh; background: linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 100%);
-      transition: opacity 0.3s, visibility 0.3s;
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
     }
-    #pin-screen.hidden { opacity: 0; visibility: hidden; pointer-events: none; }
-    .pin-box {
-      background: rgba(20, 20, 30, 0.95); border: 1px solid #333; border-radius: 16px;
-      padding: 40px 48px; width: 100%; max-width: 380px; backdrop-filter: blur(20px);
-      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+
+    .screen {
+      display: none;
+      width: 100%;
+      height: var(--app-height);
+      overflow: hidden;
     }
-    .pin-box h1 { font-size: 22px; font-weight: 600; margin-bottom: 8px; text-align: center; }
-    .pin-box p { font-size: 14px; color: #888; text-align: center; margin-bottom: 28px; }
-    .pin-inputs { display: flex; gap: 12px; justify-content: center; margin-bottom: 20px; }
+    .screen.visible { display: flex; }
+
+    /* ===== PIN & CONFIG SCREENS ===== */
+    #pin-screen, #config-screen {
+      align-items: center;
+      justify-content: center;
+      padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(16px + var(--safe-bottom)) calc(16px + var(--safe-left));
+      background: linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 100%);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 28px;
+      width: 100%;
+      max-width: 420px;
+      backdrop-filter: blur(20px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    }
+    #config-screen .card { max-width: 540px; }
+
+    .card h1, .card h2 {
+      font-size: 22px;
+      font-weight: 650;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+    #config-screen .card h2 { font-size: 19px; text-align: left; }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      text-align: center;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    #config-screen .subtitle { text-align: left; margin-bottom: 18px; }
+
+    .pin-inputs {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
     .pin-inputs input {
-      width: 56px; height: 56px; border: 2px solid #333; border-radius: 10px;
-      background: #111; color: #fff; font-size: 24px; text-align: center;
-      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      width: 58px;
+      height: 62px;
+      border: 2px solid #333;
+      border-radius: 12px;
+      background: #111;
+      color: #fff;
+      font-size: 24px; /* >= 16px prevents iOS Safari auto-zoom */
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
       -webkit-text-security: disc;
+      touch-action: manipulation;
     }
-    .pin-inputs input:focus { border-color: #6366f1; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
-    .pin-error { color: #f87171; font-size: 13px; text-align: center; min-height: 20px; opacity: 0; transition: opacity 0.2s; }
+    .pin-inputs input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.25);
+    }
+    .pin-error {
+      color: var(--danger);
+      font-size: 14px;
+      text-align: center;
+      min-height: 22px;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
     .pin-error.show { opacity: 1; }
 
-    /* Config Screen (Worker URL + Room) */
-    #config-screen {
-      display: none; align-items: center; justify-content: center;
-      height: 100vh; background: linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 100%);
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 6px;
+      color: #d1d5db;
     }
-    #config-screen.visible { display: flex; }
-    .config-box {
-      background: rgba(20, 20, 30, 0.95); border: 1px solid #333; border-radius: 16px;
-      padding: 32px 40px; width: 100%; max-width: 520px; backdrop-filter: blur(20px);
+    input[type="url"], input[type="text"] {
+      width: 100%;
+      padding: 13px 14px;
+      border: 2px solid #333;
+      border-radius: 10px;
+      background: #111;
+      color: #fff;
+      font-size: 16px; /* >= 16px prevents iOS Safari auto-zoom */
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 14px;
+      touch-action: manipulation;
     }
-    .config-box h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
-    .config-box .hint { font-size: 13px; color: #888; margin-bottom: 20px; line-height: 1.5; }
-    .config-box label { display: block; font-size: 13px; margin-bottom: 8px; color: #ccc; }
-    .config-box input[type="url"], .config-box input[type="text"] {
-      width: 100%; padding: 12px 14px; border: 2px solid #333; border-radius: 8px;
-      background: #111; color: #fff; font-size: 14px; font-family: monospace;
-      outline: none; transition: border-color 0.2s; margin-bottom: 16px;
+    input[type="url"]:focus, input[type="text"]:focus {
+      border-color: var(--accent);
     }
-    .config-box input:focus { border-color: #6366f1; }
-    .config-actions { display: flex; gap: 10px; margin-top: 8px; }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      background: rgba(127, 29, 29, 0.28);
+      color: #fecaca;
+      font-size: 13px;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .error-banner.show { display: block; }
+
+    .config-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
     .btn {
-      flex: 1; padding: 12px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600;
-      cursor: pointer; transition: background 0.2s, transform 0.1s;
+      flex: 1;
+      min-height: 46px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.2s, transform 0.1s;
     }
     .btn:active { transform: scale(0.98); }
-    .btn-primary { background: linear-gradient(135deg, #6366f1, #4f46e5); color: white; }
-    .btn-primary:hover { background: linear-gradient(135deg, #4f46e5, #4338ca); }
-    .btn-secondary { background: #222; color: #ccc; border: 1px solid #333; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-dark));
+      color: #fff;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--accent-dark), #4338ca); }
+    .btn-secondary {
+      background: #222;
+      color: #d1d5db;
+      border: 1px solid #333;
+    }
     .btn-secondary:hover { background: #2a2a2a; }
 
-    /* Embed Screen */
-    #embed-screen { display: none; height: 100vh; flex-direction: column; }
-    #embed-screen.visible { display: flex; }
-    #container { flex: 1; width: 100%; background: #000; }
+    /* ===== EMBED SCREEN ===== */
+    #embed-screen {
+      position: relative;
+      flex-direction: column;
+      background: #000;
+      padding-top: var(--safe-top);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    #container {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background: #000;
+      overflow: hidden;
+      touch-action: none;
+      position: relative;
+    }
+    #container iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
     #toolbar {
-      display: flex; gap: 8px; padding: 10px 16px; background: rgba(15,15,15,0.95);
-      border-top: 1px solid #222; backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px calc(10px + var(--safe-bottom)) 14px;
+      background: rgba(15, 15, 20, 0.96);
+      border-top: 1px solid #262633;
+      backdrop-filter: blur(12px);
+      flex-shrink: 0;
+      flex-wrap: wrap;
     }
+    #embed-screen.toolbar-collapsed #toolbar {
+      display: none;
+    }
+
     #toolbar button {
-      padding: 8px 14px; border: 1px solid #333; border-radius: 6px;
-      background: rgba(25,25,25,0.9); color: #ddd; font-size: 13px;
-      cursor: pointer; transition: background 0.2s, border-color 0.2s;
+      min-height: 40px;
+      padding: 8px 13px;
+      border: 1px solid #343444;
+      border-radius: 8px;
+      background: rgba(28, 28, 38, 0.95);
+      color: #e5e7eb;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: background 0.2s, border-color 0.2s;
     }
-    #toolbar button:hover { background: #2a2a2a; border-color: #444; }
+    #toolbar button:hover { background: #2d2d3d; border-color: #4b4b60; }
     #toolbar button:disabled { opacity: 0.4; cursor: not-allowed; }
-    #toolbar .spacer { flex: 1; }
-    #status { font-size: 12px; color: #888; display: flex; align-items: center; gap: 6px; }
-    #status-dot { width: 8px; height: 8px; border-radius: 50%; background: #444; }
-    #status-dot.connected { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    #status-dot.connecting { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
-    #status-dot.error { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+
+    #toolbar .spacer { flex: 1; min-width: 4px; }
+
+    #status {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    #status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4b5563;
+      flex-shrink: 0;
+    }
+    #status-dot.connected { background: var(--success); box-shadow: 0 0 8px var(--success); }
+    #status-dot.connecting { background: var(--warn); box-shadow: 0 0 8px var(--warn); }
+    #status-dot.error { background: var(--danger); box-shadow: 0 0 8px var(--danger); }
+
+    /* Floating button to reopen collapsed toolbar */
+    #btn-show-toolbar {
+      display: none;
+      position: fixed;
+      right: calc(12px + var(--safe-right));
+      bottom: calc(12px + var(--safe-bottom));
+      z-index: 50;
+      min-height: 44px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(15, 15, 22, 0.85);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      backdrop-filter: blur(10px);
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    #embed-screen.toolbar-collapsed #btn-show-toolbar {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Inline error toast on embed screen */
+    #embed-error {
+      display: none;
+      position: fixed;
+      left: calc(12px + var(--safe-left));
+      right: calc(12px + var(--safe-right));
+      top: calc(12px + var(--safe-top));
+      z-index: 80;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(248, 113, 113, 0.45);
+      background: rgba(30, 12, 16, 0.96);
+      color: #fecaca;
+      font-size: 13px;
+      line-height: 1.45;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+    #embed-error.show { display: block; }
 
     /* Loading overlay */
     #loading-overlay {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.85);
-      display: flex; align-items: center; justify-content: center; flex-direction: column;
-      gap: 16px; z-index: 100; opacity: 1; transition: opacity 0.3s;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.86);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 100;
+      opacity: 1;
+      transition: opacity 0.25s;
+      padding: 20px;
+      text-align: center;
     }
     #loading-overlay.hidden { opacity: 0; pointer-events: none; }
-    .spinner { width: 40px; height: 40px; border: 3px solid #333; border-top-color: #6366f1; border-radius: 50%; animation: spin 1s linear infinite; }
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 3px solid #333;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
 
-    /* ===== MOBILE OPTIMIZATIONS ===== */
+    /* ===== PHONE OPTIMIZATIONS ===== */
     @media (max-width: 768px) {
-      html, body { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-
-      /* PIN Screen */
-      .pin-box { padding: 24px 20px; border-radius: 12px; width: 100%; max-width: 100%; margin: 16px; }
-      .pin-box h1 { font-size: 20px; margin-bottom: 6px; }
-      .pin-box p { font-size: 13px; margin-bottom: 20px; }
-      .pin-inputs { gap: 10px; margin-bottom: 16px; }
-      .pin-inputs input {
-        width: 52px; height: 52px; font-size: 20px; border-width: 2px;
+      .card { padding: 24px 18px; border-radius: 16px; }
+      .pin-inputs { gap: 10px; }
+      .pin-inputs input { width: 54px; height: 58px; }
+      .config-actions { flex-direction: column; }
+      #toolbar {
+        padding: 8px 10px calc(8px + var(--safe-bottom)) 10px;
+        gap: 6px;
       }
-
-      /* Config Screen */
-      .config-box { padding: 24px 20px; border-radius: 12px; width: 100%; max-width: 100%; margin: 16px; }
-      .config-box h2 { font-size: 17px; margin-bottom: 6px; }
-      .config-box .hint { font-size: 12px; margin-bottom: 16px; }
-      .config-box label { font-size: 12px; margin-bottom: 6px; }
-      .config-box input { padding: 12px; font-size: 13px; margin-bottom: 12px; }
-      .config-actions { flex-direction: column; gap: 8px; }
-      .config-actions .btn { width: 100%; padding: 14px; font-size: 14px; }
-
-      /* Embed Screen */
-      #toolbar { padding: 8px 12px; gap: 6px; flex-wrap: wrap; }
       #toolbar button {
-        padding: 8px 10px; font-size: 11px; border-radius: 6px;
-        min-width: 70px; white-space: nowrap;
+        min-height: 42px;
+        padding: 8px 10px;
+        font-size: 12px;
+        flex: 1 1 auto;
       }
-      #toolbar .spacer { flex: none; width: 4px; }
-      #status { font-size: 11px; gap: 4px; }
-      #status-dot { width: 7px; height: 7px; }
-
-      /* Prevent zoom on double-tap for buttons */
-      button, input { touch-action: manipulation; }
-
-      /* Fullscreen feel: hide toolbar when not needed (optional) */
-      #container { min-height: unset; }
+      #toolbar .spacer { display: none; }
+      #status {
+        width: 100%;
+        justify-content: center;
+        order: -1;
+        font-size: 11px;
+        padding-bottom: 2px;
+      }
     }
 
-    /* iPad / small desktop */
-    @media (min-width: 769px) and (max-width: 1024px) {
-      .pin-box { max-width: 420px; }
-      .config-box { max-width: 560px; }
+    /* ===== IPAD OPTIMIZATIONS ===== */
+    @media (min-width: 769px) and (max-width: 1180px) {
+      .card { max-width: 460px; padding: 36px 34px; }
+      #config-screen .card { max-width: 580px; }
+      #toolbar button { min-height: 44px; padding: 9px 14px; font-size: 14px; }
     }
   </style>
 </head>
 <body>
   <!-- PIN Screen -->
-  <div id="pin-screen">
-    <div class="pin-box">
+  <div id="pin-screen" class="screen">
+    <div class="card">
       <h1>Zugangscode</h1>
-      <p>4-stelliger PIN eingeben</p>
+      <p class="subtitle">4-stelliger PIN eingeben</p>
       <div class="pin-inputs">
-        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Stelle 1">
-        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Stelle 2">
-        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Stelle 3">
-        <input type="text" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Stelle 4">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="one-time-code" enterkeyhint="next" aria-label="Stelle 1">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" enterkeyhint="next" aria-label="Stelle 2">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" enterkeyhint="next" aria-label="Stelle 3">
+        <input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="1" autocomplete="off" enterkeyhint="done" aria-label="Stelle 4">
       </div>
-      <div class="pin-error" id="pin-error">Falscher PIN</div>
+      <div class="pin-error" id="pin-error" role="alert">Falscher PIN</div>
     </div>
   </div>
 
   <!-- Config Screen (Worker URL + Room) -->
-  <div id="config-screen">
-    <div class="config-box">
-      <h2>Hyperbeam Worker Konfiguration</h2>
-      <p class="hint">
-        Einmalig eingeben – wird im Browser gespeichert.<br>
-        Deploye deinen eigenen Worker (siehe <code>worker.js</code>) oder nutze die Demo-API:<br>
-        <code>https://demo-api.tutturu.workers.dev</code> (limitiert)
+  <div id="config-screen" class="screen">
+    <div class="card">
+      <h2>Hyperbeam Verbindung</h2>
+      <p class="subtitle">
+        Einmalig bestätigen – wird auf diesem Gerät gespeichert.<br>
+        Alle Geräte nutzen denselben Raum über deinen Cloudflare Worker.
       </p>
-      <label for="worker-url">Worker Base-URL (ohne trailing slash)</label>
-      <input type="url" id="worker-url" placeholder="https://dein-worker.name.workers.dev" autocomplete="off">
+      <div id="config-error" class="error-banner" role="alert"></div>
+      <label for="worker-url">Worker Base-URL (ohne Slash am Ende)</label>
+      <input type="url" id="worker-url" placeholder="https://hyperbeam-miro.hw240588.workers.dev" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next">
       <label for="room-name">Room Name</label>
-      <input type="text" id="room-name" placeholder="miro-board" autocomplete="off">
+      <input type="text" id="room-name" placeholder="miro-board" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="go">
       <div class="config-actions">
-        <button class="btn btn-secondary" id="btn-clear-config">Zurücksetzen</button>
-        <button class="btn btn-primary" id="btn-save-config">Verbinden</button>
+        <button class="btn btn-secondary" id="btn-clear-config" type="button">Standard</button>
+        <button class="btn btn-primary" id="btn-save-config" type="button">Verbinden</button>
       </div>
     </div>
   </div>
 
   <!-- Embed Screen -->
-  <div id="embed-screen">
+  <div id="embed-screen" class="screen">
+    <div id="embed-error" role="alert"></div>
     <div id="container"></div>
     <div id="toolbar">
-      <button id="btn-navigate" disabled>Miro öffnen</button>
-      <button id="btn-reload" disabled>Neu laden</button>
-      <button id="btn-new-session">Neue Session</button>
+      <button id="btn-navigate" type="button" disabled>Miro öffnen</button>
+      <button id="btn-reload" type="button" disabled>Neu laden</button>
+      <button id="btn-resize" type="button" disabled title="Auflösung für alle verbundenen Geräte anpassen">Format</button>
+      <button id="btn-settings" type="button">Einstellungen</button>
+      <button id="btn-hide-toolbar" type="button" title="Toolbar einklappen">Vollbild</button>
       <div class="spacer"></div>
       <div id="status">
         <span id="status-dot"></span>
         <span id="status-text">Initialisiere…</span>
       </div>
     </div>
-    <div id="loading-overlay">
+    <button id="btn-show-toolbar" type="button" aria-label="Menü anzeigen">☰ Menü</button>
+    <div id="loading-overlay" class="hidden">
       <div class="spinner"></div>
-      <span>Lade Hyperbeam…</span>
+      <span id="loading-text">Lade Hyperbeam…</span>
     </div>
   </div>
 
@@ -206,10 +444,17 @@
     const STORAGE_KEY_PIN = 'pin_verified';
     const PING_INTERVAL_MS = 30_000;
 
-    // Default Worker (Demo-API, limitiert)
-    const DEFAULT_WORKER_URL = 'https://demo-api.tutturu.workers.dev';
+    const DEFAULT_WORKER_URL = 'https://hyperbeam-miro.hw240588.workers.dev';
     const DEFAULT_ROOM = 'miro-board';
-    const STORAGE_KEY_SESSION = 'hyperbeam_session_id';
+
+    // Optional manual resize presets (changes shared room resolution for all devices)
+    const RESIZE_PRESETS = [
+      { id: 'fit', label: 'Ansicht: Format' },
+      { id: 'desktop', label: '1280×720', width: 1280, height: 720 },
+      { id: 'ipad', label: 'iPad 1024×768', width: 1024, height: 768 },
+      { id: 'mobile', label: 'Hoch 720×1280', width: 720, height: 1280 },
+      { id: 'screen', label: 'An Gerät anpassen' },
+    ];
 
     // ===== DOM =====
     const pinScreen = document.getElementById('pin-screen');
@@ -217,6 +462,8 @@
     const embedScreen = document.getElementById('embed-screen');
     const pinInputs = pinScreen.querySelectorAll('input');
     const pinError = document.getElementById('pin-error');
+    const configError = document.getElementById('config-error');
+    const embedError = document.getElementById('embed-error');
     const workerUrlInput = document.getElementById('worker-url');
     const roomNameInput = document.getElementById('room-name');
     const btnSaveConfig = document.getElementById('btn-save-config');
@@ -224,128 +471,259 @@
     const container = document.getElementById('container');
     const btnNavigate = document.getElementById('btn-navigate');
     const btnReload = document.getElementById('btn-reload');
-    const btnNewSession = document.getElementById('btn-new-session');
+    const btnResize = document.getElementById('btn-resize');
+    const btnSettings = document.getElementById('btn-settings');
+    const btnHideToolbar = document.getElementById('btn-hide-toolbar');
+    const btnShowToolbar = document.getElementById('btn-show-toolbar');
     const statusDot = document.getElementById('status-dot');
     const statusText = document.getElementById('status-text');
     const loadingOverlay = document.getElementById('loading-overlay');
+    const loadingText = document.getElementById('loading-text');
 
     // ===== STATE =====
     let hb = null;
     let pingTimer = null;
+    let resizePresetIndex = 0;
+
+    // ===== VIEWPORT HEIGHT (iOS / iPadOS keyboard & Safari bar fix) =====
+    function syncAppHeight() {
+      const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty('--app-height', `${Math.round(vh)}px`);
+    }
+    syncAppHeight();
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', syncAppHeight);
+      window.visualViewport.addEventListener('scroll', syncAppHeight);
+    }
+    window.addEventListener('resize', syncAppHeight);
+    window.addEventListener('orientationchange', () => setTimeout(syncAppHeight, 150));
 
     // ===== HELPERS =====
     function showScreen(screen) {
       [pinScreen, configScreen, embedScreen].forEach(s => s.classList.remove('visible'));
       screen.classList.add('visible');
+      syncAppHeight();
     }
+
     function setStatus(text, state) {
       statusText.textContent = text;
       statusDot.className = state;
     }
-    function showLoading(show) { loadingOverlay.classList.toggle('hidden', !show); }
+
+    function showLoading(show, message = 'Lade Hyperbeam…') {
+      loadingText.textContent = message;
+      loadingOverlay.classList.toggle('hidden', !show);
+    }
+
+    function showConfigError(message) {
+      if (!message) {
+        configError.textContent = '';
+        configError.classList.remove('show');
+        return;
+      }
+      configError.textContent = message;
+      configError.classList.add('show');
+    }
+
+    function showEmbedError(message) {
+      if (!message) {
+        embedError.textContent = '';
+        embedError.classList.remove('show');
+        return;
+      }
+      embedError.textContent = message;
+      embedError.classList.add('show');
+    }
 
     function getConfig() {
-      const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
-      if (saved) return JSON.parse(saved);
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed?.workerUrl) {
+            return {
+              workerUrl: String(parsed.workerUrl).replace(/\/+$/, ''),
+              room: String(parsed.room || DEFAULT_ROOM).trim() || DEFAULT_ROOM,
+            };
+          }
+        }
+      } catch {
+        // Ignore corrupted localStorage entries
+      }
       return { workerUrl: DEFAULT_WORKER_URL, room: DEFAULT_ROOM };
     }
+
     function saveConfig(config) {
       localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
     }
-    function clearConfig() {
-      localStorage.removeItem(STORAGE_KEY_CONFIG);
-      workerUrlInput.value = '';
-      roomNameInput.value = '';
+
+    function fillConfigInputs(cfg) {
+      workerUrlInput.value = cfg.workerUrl;
+      roomNameInput.value = cfg.room;
+    }
+
+    async function fetchRoom(cfg) {
+      const endpoint = `${cfg.workerUrl}/${encodeURIComponent(cfg.room)}`;
+      const resp = await fetch(endpoint, { cache: 'no-store' });
+      const raw = await resp.text();
+      let data = null;
+      try {
+        data = raw ? JSON.parse(raw) : null;
+      } catch {
+        data = null;
+      }
+
+      if (!resp.ok) {
+        const detailMsg = data?.detail?.message || data?.detail?.code || data?.message || data?.error || raw.slice(0, 200);
+        const detailCode = data?.detail?.code ? ` (${data.detail.code})` : '';
+        throw new Error(`Worker HTTP ${resp.status}: ${detailMsg}${detailCode}`);
+      }
+
+      if (!data?.url) {
+        throw new Error('Keine embed_url in der Worker-Antwort erhalten.');
+      }
+
+      return data;
+    }
+
+    async function connectWithConfig(cfg, fallbackToConfig = true) {
+      showConfigError('');
+      showEmbedError('');
+      showScreen(embedScreen);
+      showLoading(true, 'Hole Raum-URL…');
+      setStatus('Verbinde…', 'connecting');
+
+      try {
+        const data = await fetchRoom(cfg);
+        await initHyperbeam(data.url);
+      } catch (err) {
+        console.error(err);
+        showLoading(false);
+        setStatus('Fehler', 'error');
+        const message = err instanceof Error ? err.message : String(err);
+        if (fallbackToConfig) {
+          showScreen(configScreen);
+          fillConfigInputs(cfg);
+          showConfigError(message);
+        } else {
+          showEmbedError(message);
+        }
+      }
     }
 
     // ===== PIN LOGIC =====
     pinInputs.forEach((input, i) => {
       input.addEventListener('input', e => {
-        if (e.target.value.length === 1 && i < 3) pinInputs[i + 1].focus();
+        const digits = e.target.value.replace(/\D/g, '');
+        if (digits.length > 1) {
+          digits.slice(0, 4).split('').forEach((ch, idx) => {
+            if (pinInputs[idx]) pinInputs[idx].value = ch;
+          });
+          pinInputs[Math.min(digits.length, 3)].focus();
+        } else {
+          e.target.value = digits;
+          if (digits.length === 1 && i < 3) pinInputs[i + 1].focus();
+        }
         checkPin();
       });
       input.addEventListener('keydown', e => {
-        if (e.key === 'Backspace' && !e.target.value && i > 0) pinInputs[i - 1].focus();
+        if (e.key === 'Backspace' && !e.target.value && i > 0) {
+          pinInputs[i - 1].focus();
+        }
       });
       input.addEventListener('paste', e => {
         e.preventDefault();
-        const paste = e.clipboardData.getData('text').slice(0, 4);
-        paste.split('').forEach((ch, idx) => { if (pinInputs[idx]) pinInputs[idx].value = ch; });
+        const paste = (e.clipboardData?.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+        paste.split('').forEach((ch, idx) => {
+          if (pinInputs[idx]) pinInputs[idx].value = ch;
+        });
         checkPin();
       });
     });
 
     function checkPin() {
       const entered = Array.from(pinInputs).map(i => i.value).join('');
-      if (entered.length === 4) {
-        if (entered === PIN) {
-          pinError.classList.remove('show');
-          sessionStorage.setItem(STORAGE_KEY_PIN, 'true');
-          setTimeout(() => {
-            pinInputs.forEach(i => i.value = '');
-            showScreen(configScreen);
-            // Prefill from storage
-            const cfg = getConfig();
-            workerUrlInput.value = cfg.workerUrl;
-            roomNameInput.value = cfg.room;
-            workerUrlInput.focus();
-          }, 150);
-        } else {
-          pinError.classList.add('show');
-          pinInputs.forEach(i => { i.value = ''; i.style.borderColor = '#ef4444'; });
-          setTimeout(() => pinInputs.forEach(i => i.style.borderColor = ''), 300);
-          pinInputs[0].focus();
-        }
+      if (entered.length !== 4) return;
+
+      if (entered === PIN) {
+        pinError.classList.remove('show');
+        sessionStorage.setItem(STORAGE_KEY_PIN, 'true');
+        setTimeout(() => {
+          pinInputs.forEach(i => { i.value = ''; });
+          const cfg = getConfig();
+          connectWithConfig(cfg, true);
+        }, 120);
+      } else {
+        pinError.classList.add('show');
+        pinInputs.forEach(i => {
+          i.value = '';
+          i.style.borderColor = '#ef4444';
+        });
+        setTimeout(() => {
+          pinInputs.forEach(i => { i.style.borderColor = ''; });
+        }, 350);
+        pinInputs[0].focus();
       }
     }
 
     // ===== CONFIG SCREEN =====
-    btnSaveConfig.addEventListener('click', async () => {
-      const workerUrl = workerUrlInput.value.trim().replace(/\/$/, '');
+    btnSaveConfig.addEventListener('click', () => {
+      const workerUrl = workerUrlInput.value.trim().replace(/\/+$/, '');
       const room = roomNameInput.value.trim() || DEFAULT_ROOM;
       if (!workerUrl.startsWith('https://')) {
-        alert('Bitte gültige Worker-URL (https://...) eingeben');
+        showConfigError('Bitte eine gültige Worker-URL mit https:// eingeben.');
         return;
       }
-      saveConfig({ workerUrl, room });
-
-      // Bestehende Session-ID aus localStorage holen (falls vorhanden)
-      const savedSessionId = localStorage.getItem(STORAGE_KEY_SESSION);
-      const workerUrlWithSession = savedSessionId
-        ? `${workerUrl}/${encodeURIComponent(room)}?session_id=${encodeURIComponent(savedSessionId)}`
-        : `${workerUrl}/${encodeURIComponent(room)}`;
-
-      showLoading(true);
-      setStatus('Hole Embed-URL…', 'connecting');
-      try {
-        const resp = await fetch(workerUrlWithSession);
-        if (!resp.ok) throw new Error(`Worker Fehler: ${resp.status}`);
-        const data = await resp.json();
-        if (!data.url) throw new Error('Keine embed_url in Worker-Response');
-        showLoading(false);
-        showScreen(embedScreen);
-
-        // Session-ID speichern (für alle Folgeaufrufe auf anderen Geräten)
-        if (data.session_id) {
-          localStorage.setItem(STORAGE_KEY_SESSION, data.session_id);
-        }
-
-        initHyperbeam(data.url);
-      } catch (err) {
-        console.error(err);
-        showLoading(false);
-        alert('Fehler: ' + err.message);
-      }
+      const cfg = { workerUrl, room };
+      saveConfig(cfg);
+      connectWithConfig(cfg, true);
     });
 
     btnClearConfig.addEventListener('click', () => {
-      clearConfig();
+      localStorage.removeItem(STORAGE_KEY_CONFIG);
+      showConfigError('');
+      fillConfigInputs({ workerUrl: DEFAULT_WORKER_URL, room: DEFAULT_ROOM });
+    });
+
+    roomNameInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter') btnSaveConfig.click();
     });
 
     // ===== HYPERBEAM =====
+    function cleanup() {
+      if (pingTimer) clearInterval(pingTimer);
+      pingTimer = null;
+      btnNavigate.disabled = true;
+      btnReload.disabled = true;
+      btnResize.disabled = true;
+    }
+
+    async function ensureMiroOpenOnlyIfBlank() {
+      if (!hb?.tabs) return;
+      try {
+        const tabs = await hb.tabs.query({ active: true, currentWindow: true });
+        const currentUrl = tabs?.[0]?.url || '';
+        const isBlank = !currentUrl || currentUrl === 'about:blank' || currentUrl.startsWith('chrome://newtab') || currentUrl.startsWith('edge://newtab');
+        if (isBlank) {
+          await hb.tabs.update({ url: MIRO_URL });
+        } else if (currentUrl.includes('miro.com')) {
+          setStatus('Miro aktiv', 'connected');
+        }
+      } catch {
+        // Never force-overwrite an active shared room on query errors
+      }
+    }
+
     async function initHyperbeam(embedUrl) {
-      showLoading(true);
+      cleanup();
+      if (hb) {
+        try { hb.destroy(); } catch { /* ignore */ }
+        hb = null;
+      }
+
+      showLoading(true, 'Verbinde mit Hyperbeam…');
       setStatus('Verbinde…', 'connecting');
+
       try {
         hb = await Hyperbeam(container, embedUrl, {
           timeout: 15000,
@@ -357,101 +735,110 @@
         setStatus('Verbunden', 'connected');
         btnNavigate.disabled = false;
         btnReload.disabled = false;
+        btnResize.disabled = false;
         showLoading(false);
 
-        // Initial navigation to Miro
-        hb.tabs.update({ url: MIRO_URL });
+        // Only open Miro if the shared browser tab is currently blank
+        await ensureMiroOpenOnlyIfBlank();
 
         // Keep-alive ping
         pingTimer = setInterval(() => {
           if (hb) hb.ping();
         }, PING_INTERVAL_MS);
 
-        // Tab updates
-        hb.tabs.onUpdated.addListener((tabId, changeInfo) => {
+        hb.tabs?.onUpdated?.addListener((_tabId, changeInfo) => {
           if (changeInfo.url?.includes('miro.com')) {
-            setStatus('Miro geladen', 'connected');
+            setStatus('Miro aktiv', 'connected');
           }
         });
 
-        // Connection close
         hb.onClose?.(() => {
           cleanup();
-          setStatus('Verbindung getrennt', 'error');
+          setStatus('Getrennt', 'error');
         });
-
       } catch (err) {
         console.error(err);
-        setStatus('Fehler: ' + err.message, 'error');
+        cleanup();
         showLoading(false);
+        const message = err instanceof Error ? err.message : String(err);
+        setStatus('Fehler', 'error');
+        showEmbedError(`Hyperbeam-Verbindung fehlgeschlagen: ${message}`);
       }
     }
 
-    function cleanup() {
-      if (pingTimer) clearInterval(pingTimer);
-      pingTimer = null;
-      btnNavigate.disabled = true;
-      btnReload.disabled = true;
-    }
-
     // ===== TOOLBAR ACTIONS =====
-    btnNavigate.addEventListener('click', () => hb?.tabs.update({ url: MIRO_URL }));
-    btnReload.addEventListener('click', () => hb?.tabs.reload());
-    btnNewSession.addEventListener('click', () => {
+    btnNavigate.addEventListener('click', () => {
+      showEmbedError('');
+      hb?.tabs?.update({ url: MIRO_URL });
+    });
+
+    btnReload.addEventListener('click', () => {
+      showEmbedError('');
+      hb?.tabs?.reload();
+    });
+
+    btnResize.addEventListener('click', async () => {
+      if (!hb) return;
+      resizePresetIndex = (resizePresetIndex + 1) % RESIZE_PRESETS.length;
+      if (RESIZE_PRESETS[resizePresetIndex].id === 'fit') {
+        resizePresetIndex = 1;
+      }
+      const preset = RESIZE_PRESETS[resizePresetIndex];
+      btnResize.textContent = preset.label;
+
+      let width = preset.width;
+      let height = preset.height;
+      if (preset.id === 'screen') {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = Math.max(360, Math.round(container.clientWidth * dpr));
+        height = Math.max(360, Math.round(container.clientHeight * dpr));
+      }
+
+      const maxArea = hb.maxArea || width * height;
+      if (width * height > maxArea) {
+        const scale = Math.sqrt(maxArea / (width * height));
+        width = Math.floor(width * scale);
+        height = Math.floor(height * scale);
+      }
+
+      try {
+        await hb.resize(width, height);
+        setStatus(`${width}×${height}`, 'connected');
+      } catch (err) {
+        console.error(err);
+        showEmbedError(`Auflösung konnte nicht geändert werden: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    });
+
+    btnHideToolbar.addEventListener('click', () => {
+      embedScreen.classList.add('toolbar-collapsed');
+      syncAppHeight();
+    });
+
+    btnShowToolbar.addEventListener('click', () => {
+      embedScreen.classList.remove('toolbar-collapsed');
+      syncAppHeight();
+    });
+
+    btnSettings.addEventListener('click', () => {
       cleanup();
-      if (hb) { hb.destroy(); hb = null; }
-      sessionStorage.removeItem(STORAGE_KEY_PIN);
+      if (hb) {
+        try { hb.destroy(); } catch { /* ignore */ }
+        hb = null;
+      }
+      showEmbedError('');
+      showConfigError('');
       showScreen(configScreen);
-      const cfg = getConfig();
-      workerUrlInput.value = cfg.workerUrl;
-      roomNameInput.value = cfg.room;
-      workerUrlInput.focus();
+      fillConfigInputs(getConfig());
     });
 
     // ===== INIT =====
     const pinVerified = sessionStorage.getItem(STORAGE_KEY_PIN) === 'true';
-    const hasConfig = !!localStorage.getItem(STORAGE_KEY_CONFIG);
-
-    if (pinVerified && hasConfig) {
-      // Auto-connect
-      showScreen(embedScreen);
-      const cfg = getConfig();
-      showLoading(true);
-      setStatus('Hole Embed-URL…', 'connecting');
-      const savedSessionId = localStorage.getItem(STORAGE_KEY_SESSION);
-      const workerUrlWithSession = savedSessionId
-        ? `${cfg.workerUrl}/${encodeURIComponent(cfg.room)}?session_id=${encodeURIComponent(savedSessionId)}`
-        : `${cfg.workerUrl}/${encodeURIComponent(cfg.room)}`;
-
-      try {
-        const resp = await fetch(workerUrlWithSession);
-        if (resp.ok) {
-          const data = await resp.json();
-          if (data.url) {
-            showLoading(false);
-
-            if (data.session_id) {
-              localStorage.setItem(STORAGE_KEY_SESSION, data.session_id);
-            }
-
-            initHyperbeam(data.url);
-          } else { throw new Error('Keine URL'); }
-        } else { throw new Error(`Worker: ${resp.status}`); }
-      } catch (err) {
-        console.error(err);
-        showLoading(false);
-        showScreen(configScreen);
-        workerUrlInput.value = cfg.workerUrl;
-        roomNameInput.value = cfg.room;
-      }
-    } else if (pinVerified) {
-      showScreen(configScreen);
-      const cfg = getConfig();
-      workerUrlInput.value = cfg.workerUrl;
-      roomNameInput.value = cfg.room;
+    if (pinVerified) {
+      connectWithConfig(getConfig(), true);
     } else {
       showScreen(pinScreen);
-      pinInputs[0].focus();
+      setTimeout(() => pinInputs[0]?.focus(), 50);
     }
 
     window.addEventListener('beforeunload', cleanup);
